@@ -49,15 +49,21 @@ jobs:
           rpm=$(ls src-tauri/target/release/bundle/rpm/*.rpm)
           appimage=$(ls src-tauri/target/release/bundle/appimage/*.AppImage)
 
-          dpkg-deb -c "$deb" | grep -q 'etc/udev/rules.d/60-cybercar-serial.rules'
-          dpkg-deb -I "$deb" | grep -q 'udevadm'
-          dpkg-deb -I "$deb" | grep -q 'brltty'
-          rpm -qpl "$rpm" | grep -q '/etc/udev/rules.d/60-cybercar-serial.rules'
-          rpm -qp --scripts "$rpm" | grep -q 'udevadm'
-          rpm -qp --scripts "$rpm" | grep -q 'brltty'
+          dpkg-deb -c "$deb" > /tmp/deb-files.txt
+          dpkg-deb -I "$deb" > /tmp/deb-control.txt
+          rpm -qpl "$rpm" > /tmp/rpm-files.txt
+          rpm -qp --scripts "$rpm" > /tmp/rpm-scripts.txt
+          # Capture to files instead of piping into grep -q: under pipefail,
+          # grep -q exiting early can make dpkg/rpm die with SIGPIPE.
+          grep -q 'etc/udev/rules.d/60-cybercar-serial.rules' /tmp/deb-files.txt
+          grep -q 'udevadm' /tmp/deb-control.txt
+          grep -q 'brltty' /tmp/deb-control.txt
+          grep -q '/etc/udev/rules.d/60-cybercar-serial.rules' /tmp/rpm-files.txt
+          grep -q 'udevadm' /tmp/rpm-scripts.txt
+          grep -q 'brltty' /tmp/rpm-scripts.txt
           # Tauri currently writes this script as RPM %pre, before payload files
           # exist, so the script itself must also create the udev rule.
-          rpm -qp --scripts "$rpm" | grep -q 'ID_MM_PORT_IGNORE'
+          grep -q 'ID_MM_PORT_IGNORE' /tmp/rpm-scripts.txt
           grep -q 'ID_MM_PORT_IGNORE' src-tauri/linux/postinstall.sh
           test -s "$appimage"
           sh -n src-tauri/linux/postinstall.sh
