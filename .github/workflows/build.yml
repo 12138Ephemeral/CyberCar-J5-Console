@@ -44,20 +44,22 @@ jobs:
 
       - name: Verify Linux packages and permission helper
         run: |
-          set -euo pipefail
+          set -euxo pipefail
           deb=$(ls src-tauri/target/release/bundle/deb/*.deb)
           rpm=$(ls src-tauri/target/release/bundle/rpm/*.rpm)
           appimage=$(ls src-tauri/target/release/bundle/appimage/*.AppImage)
 
           dpkg-deb -c "$deb" > /tmp/deb-files.txt
           dpkg-deb -I "$deb" > /tmp/deb-control.txt
+          rm -rf /tmp/deb-control
+          dpkg-deb -e "$deb" /tmp/deb-control
           rpm -qpl "$rpm" > /tmp/rpm-files.txt
           rpm -qp --scripts "$rpm" > /tmp/rpm-scripts.txt
           # Capture to files instead of piping into grep -q: under pipefail,
           # grep -q exiting early can make dpkg/rpm die with SIGPIPE.
           grep -q 'etc/udev/rules.d/60-cybercar-serial.rules' /tmp/deb-files.txt
-          grep -q 'udevadm' /tmp/deb-control.txt
-          grep -q 'brltty' /tmp/deb-control.txt
+          grep -q 'udevadm' /tmp/deb-control/postinst
+          grep -q 'brltty' /tmp/deb-control/postinst
           grep -q '/etc/udev/rules.d/60-cybercar-serial.rules' /tmp/rpm-files.txt
           grep -q 'udevadm' /tmp/rpm-scripts.txt
           grep -q 'brltty' /tmp/rpm-scripts.txt
