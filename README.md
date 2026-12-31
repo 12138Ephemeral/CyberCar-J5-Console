@@ -25,12 +25,12 @@
 
 ## 下载与安装
 
-发布页面会提供以下文件（以及后续版本）：
+发布页面：[GitHub Releases](https://github.com/12138Ephemeral/CyberCar-J5-Console/releases)。当前版本提供以下文件：
 
 ### Windows x64
 
-- `CyberCar J5 Console_2.0.0_x64-setup.exe`：NSIS 安装包，推荐。安装到当前用户目录，不需要管理员权限；
-- `CyberCar J5 Console_2.0.0_x64_zh-CN.msi`：MSI 安装包，适合集中部署。
+- `CyberCar.J5.Console_2.0.0_x64-setup.exe`：NSIS 安装包，推荐。安装到当前用户目录，不需要管理员权限；
+- `CyberCar.J5.Console_2.0.0_x64_zh-CN.msi`：MSI 安装包，适合集中部署。
 
 安装包内置 WebView2 Bootstrapper（运行环境缺失时会自动安装）。支持 Windows 10 1809+ / Windows 11 x64。
 
@@ -38,9 +38,9 @@
 
 ### Linux x64
 
-- `cybercar-j5-console_2.0.0_amd64.deb`：Ubuntu / Debian / 衍生版；
-- `cybercar-j5-console-2.0.0-1.x86_64.rpm`：Fedora / RHEL / openSUSE 等 RPM 系；
-- `cybercar-j5-console_2.0.0_amd64.AppImage`：免安装，主流 x86_64 桌面发行版可用。
+- `CyberCar.J5.Console_2.0.0_amd64.deb`：Ubuntu / Debian / 衍生版；
+- `CyberCar.J5.Console-2.0.0-1.x86_64.rpm`：Fedora / RHEL / openSUSE 等 RPM 系；
+- `CyberCar.J5.Console_2.0.0_amd64.AppImage`：免安装，主流 x86_64 桌面发行版可用。
 
 Linux 安装包在 Ubuntu 22.04 上构建（glibc 2.35），建议 Ubuntu 22.04+/Debian 12+/Fedora 36+，并安装 WebKitGTK 4.1 运行库：
 
@@ -52,9 +52,9 @@ sudo apt install libwebkit2gtk-4.1-0 libayatana-appindicator3-1 libgtk-3-0 librs
 sudo dnf install webkit2gtk4.1 libayatana-appindicator-gtk3
 ```
 
-`.deb` / `.rpm` 安装时会把 `60-cybercar-serial.rules` 放进 `/etc/udev/rules.d/` 并自动重载 udev，装完插上控制板即可在软件里刷新并连接。
+`.deb` / `.rpm` 安装时会把 `60-cybercar-serial.rules` 放进 `/etc/udev/rules.d/`，同时排除 brltty 对通用 CH340/CH341 的误占用，并自动重载 udev，装完插上控制板即可在软件里刷新并连接。
 
-AppImage 不会执行安装脚本，首次使用如果权限提示未修复，点击软件顶部的 **“一键修复串口权限”** 即可（会弹出 polkit 管理员验证框）。也可以手动执行：
+AppImage 不会执行安装脚本，首次使用如果权限提示未修复，点击软件顶部的 **“一键修复串口权限”** 即可（会弹出 polkit 管理员验证框），它会同时处理 udev 权限和 brltty 对 CH340/CH341 的误占用。也可以手动执行：
 
 ```bash
 sudo <AppImage的路径> --fix-serial-permissions
@@ -65,14 +65,16 @@ sudo <AppImage的路径> --fix-serial-permissions
 软件自带的 udev 规则内容：
 
 ```udev
-SUBSYSTEM=="tty", ENV{ID_BUS}=="usb", MODE="0666", ENV{ID_MM_DEVICE_IGNORE}="1"
-SUBSYSTEM=="tty", KERNEL=="ttyACM*", MODE="0666", ENV{ID_MM_DEVICE_IGNORE}="1"
-SUBSYSTEM=="tty", KERNEL=="ttyUSB*", MODE="0666", ENV{ID_MM_DEVICE_IGNORE}="1"
+SUBSYSTEM=="tty", ENV{ID_BUS}=="usb", MODE="0666", ENV{ID_MM_DEVICE_IGNORE}="1", ENV{ID_MM_PORT_IGNORE}="1"
+SUBSYSTEM=="tty", KERNEL=="ttyACM*", MODE="0666", ENV{ID_MM_DEVICE_IGNORE}="1", ENV{ID_MM_PORT_IGNORE}="1"
+SUBSYSTEM=="tty", KERNEL=="ttyUSB*", MODE="0666", ENV{ID_MM_DEVICE_IGNORE}="1", ENV{ID_MM_PORT_IGNORE}="1"
 ```
 
 - `MODE="0666"` 让普通用户可读写 USB 串口，避免每次 `sudo chmod`；
-- `ID_MM_DEVICE_IGNORE="1"` 让 ModemManager 不去抢占 `/dev/ttyACM*`；
+- `ID_MM_DEVICE_IGNORE` / `ID_MM_PORT_IGNORE` 让 ModemManager 不去抢占 `/dev/ttyACM*`、`/dev/ttyUSB*`；
 - 规则只匹配 USB 串口 / `ttyUSB*` / `ttyACM*`，不影响普通串口终端。
+
+Ubuntu 等发行版自带的 **brltty**（盲文显示服务）会把通用 CH340/CH341 的 USB ID（`1a86:7523`、`1a86:5523`）误认成盲文显示器并抢走串口，导致 CH340 根本不出现为 `/dev/ttyUSB*`。本项目的安装脚本和“一键修复串口权限”会在 `/etc/udev/rules.d/85-brltty.rules` 保留一份规则副本，只注释这两行通用芯片规则，其它盲文设备规则保持不变。修复后请重新插拔控制板。
 
 如需更严格的权限，也可以不使用 0666，而是把用户加入 `dialout` 组后重新登录：
 

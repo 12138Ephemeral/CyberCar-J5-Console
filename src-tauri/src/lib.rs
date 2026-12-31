@@ -14,10 +14,17 @@ use tauri::{AppHandle, Emitter, Manager, State};
 const SIM_PATH: &str = "SIM-CyberCar-V2";
 const RULE_PATH: &str = "/etc/udev/rules.d/60-cybercar-serial.rules";
 #[cfg(target_os = "linux")]
+const BRLTTY_ETC_RULE: &str = "/etc/udev/rules.d/85-brltty.rules";
+#[cfg(target_os = "linux")]
+const BRLTTY_SYSTEM_RULES: [&str; 2] = [
+    "/usr/lib/udev/rules.d/85-brltty.rules",
+    "/lib/udev/rules.d/85-brltty.rules",
+];
+#[cfg(target_os = "linux")]
 const RULE_CONTENT: &str = "# CyberCar J5 Console: allow local users to access USB serial adapters\n\
-SUBSYSTEM==\"tty\", ENV{ID_BUS}==\"usb\", MODE=\"0666\", ENV{ID_MM_DEVICE_IGNORE}=\"1\"\n\
-SUBSYSTEM==\"tty\", KERNEL==\"ttyACM*\", MODE=\"0666\", ENV{ID_MM_DEVICE_IGNORE}=\"1\"\n\
-SUBSYSTEM==\"tty\", KERNEL==\"ttyUSB*\", MODE=\"0666\", ENV{ID_MM_DEVICE_IGNORE}=\"1\"\n";
+SUBSYSTEM==\"tty\", ENV{ID_BUS}==\"usb\", MODE=\"0666\", ENV{ID_MM_DEVICE_IGNORE}=\"1\", ENV{ID_MM_PORT_IGNORE}=\"1\"\n\
+SUBSYSTEM==\"tty\", KERNEL==\"ttyACM*\", MODE=\"0666\", ENV{ID_MM_DEVICE_IGNORE}=\"1\", ENV{ID_MM_PORT_IGNORE}=\"1\"\n\
+SUBSYSTEM==\"tty\", KERNEL==\"ttyUSB*\", MODE=\"0666\", ENV{ID_MM_DEVICE_IGNORE}=\"1\", ENV{ID_MM_PORT_IGNORE}=\"1\"\n";
 
 #[derive(Debug, Serialize)]
 struct ApiError {
@@ -220,8 +227,8 @@ fn sim_servo(map: &mut BTreeMap<u8, u16>, data: &[u8]) -> Vec<u8> {
         1 if data.len() >= 2 => {
             let id = data[1];
             match map.get(&id) {
-                Some(pos) => vec![*pos as u8, (*pos >> 8) as u8, 0],
-                None => vec![0, 0, 5],
+                Some(pos) => vec![0, *pos as u8, (*pos >> 8) as u8, 0],
+                None => vec![5],
             }
         }
         2 if data.len() >= 3 => {
@@ -280,7 +287,7 @@ impl SimState {
         let len = frame[5] as usize;
         let data = &frame[6..6 + len];
         let payload = match cmd {
-            0x01 => vec![2, 0, 0, 4],
+            0x01 => vec![0, 2, 0, 0, 4],
             0x10 => {
                 if data.len() != 8 {
                     vec![1]
@@ -300,16 +307,19 @@ impl SimState {
                     self.speeds[i] = self.pwms[i] as i32 * 10;
                     self.counts[i] = self.counts[i].wrapping_add(self.speeds[i] / 4);
                 }
-                let mut payload = vec![0u8; 42];
-                payload[0] = 1;
-                payload[1] = self.aux;
+                let mut state = vec![0u8; 42];
+                state[0] = 1;
+                state[1] = self.aux;
                 for i in 0..4 {
-                    payload[2 + i * 4..2 + i * 4 + 4].copy_from_slice(&self.counts[i].to_le_bytes());
-                    payload[18 + i * 4..18 + i * 4 + 4]
+                    state[2 + i * 4..2 + i * 4 + 4].copy_from_slice(&self.counts[i].to_le_bytes());
+                    state[18 + i * 4..18 + i * 4 + 4]
                         .copy_from_slice(&self.speeds[i].to_le_bytes());
-                    payload[34 + i * 2..34 + i * 2 + 2]
+                    state[34 + i * 2..34 + i * 2 + 2]
                         .copy_from_slice(&self.pwms[i].to_le_bytes());
                 }
+                let mut payload = Vec::with_capacity(43);
+                payload.push(0);
+                payload.extend_from_slice(&state);
                 payload
             }
             0x13 => {
@@ -591,6 +601,77 @@ fn close_port(state: State<'_, AppState>) -> ApiResult<()> {
 // Linux permissions
 // ---------------------------------------------------------------------------
 
+/// Comment out the generic CH340/CH341 entries in BRLTTY's udev rules. Ubuntu
+/// ships a rule matching `1a86/7523` that makes BRLTTY claim CH340 adapters, so
+/// the serial port never appears as `/dev/ttyUSB*`. We keep all Braille devices
+/// working and only disable the two generic USB-serial IDs.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn comment_brltty_ch340(content: &str) -> (String, bool) {
+    let mut changed = false;
+    let mut output = String::with_capacity(content.len() + 128);
+    for line in content.lines() {
+        let trimmed = line.trim_start();
+        let lower = line.to_ascii_lowercase();
+        let generic_ch340 = lower.contains("1a86/7523") || lower.contains("1a86/5523");
+        if !trimmed.starts_with('#') && generic_ch340 {
+            output.push_str("# Disabled by CyberCar J5 Console: ");
+            output.push_str(line);
+            changed = true;
+        } else {
+            output.push_str(line);
+        }
+        output.push('\n');
+    }
+    (output, changed)
+}
+
+#[cfg(target_os = "linux")]
+fn disable_brltty_ch340() -> Result<bool, String> {
+    use std::os::unix::fs::PermissionsExt;
+
+    let etc = Path::new(BRLTTY_ETC_RULE);
+    let (source, content) = if etc.exists() {
+        (
+            etc.to_path_buf(),
+            std::fs::read_to_string(etc)
+                .map_err(|error| format!("读取 {BRLTTY_ETC_RULE} 失败：{error}"))?,
+        )
+    } else {
+        let Some(source) = BRLTTY_SYSTEM_RULES
+            .iter()
+            .map(Path::new)
+            .find(|path| path.exists())
+        else {
+            return Ok(false);
+        };
+        (
+            source.to_path_buf(),
+            std::fs::read_to_string(source).map_err(|error| {
+                format!("读取 {} 失败：{error}", source.display())
+            })?,
+        )
+    };
+
+    let (updated, changed) = comment_brltty_ch340(&content);
+    if !changed {
+        return Ok(false);
+    }
+    if let Some(parent) = etc.parent() {
+        std::fs::create_dir_all(parent).map_err(|error| {
+            format!("创建 {} 失败：{error}", parent.display())
+        })?;
+    }
+    // Keep an admin-owned override in /etc intact; only the CH340 lines are touched.
+    std::fs::write(etc, updated).map_err(|error| {
+        format!(
+            "写入 {BRLTTY_ETC_RULE} 失败：{error}（来源：{}）",
+            source.display()
+        )
+    })?;
+    let _ = std::fs::set_permissions(etc, std::fs::Permissions::from_mode(0o644));
+    Ok(true)
+}
+
 /// Install the udev rule directly. Invoked by `pkexec <binary> --fix-serial-permissions`
 /// or by the user as root (`sudo ... --fix-serial-permissions`). It never opens a GUI.
 pub fn fix_permissions_direct() -> Result<String, String> {
@@ -600,6 +681,7 @@ pub fn fix_permissions_direct() -> Result<String, String> {
         std::fs::write(RULE_PATH, RULE_CONTENT)
             .map_err(|error| format!("写入 {RULE_PATH} 失败：{error}（需要 root 权限）"))?;
         let _ = std::fs::set_permissions(RULE_PATH, std::fs::Permissions::from_mode(0o644));
+        let brltty_fixed = disable_brltty_ch340()?;
         for args in [
             vec!["control", "--reload-rules"],
             vec!["trigger", "--subsystem-match=tty"],
@@ -616,7 +698,11 @@ pub fn fix_permissions_direct() -> Result<String, String> {
                 }
             }
         }
-        Ok("串口权限规则已安装，当前 USB 串口已允许所有本地用户读写。".to_string())
+        Ok(if brltty_fixed {
+            "串口权限规则已安装，当前 USB 串口已允许所有本地用户读写；同时已避免 brltty 抢占 CH340 串口。请重新插拔控制板。".to_string()
+        } else {
+            "串口权限规则已安装，当前 USB 串口已允许所有本地用户读写。".to_string()
+        })
     }
     #[cfg(not(target_os = "linux"))]
     {
@@ -632,10 +718,18 @@ fn fix_permissions() -> ApiResult<()> {
             "一键修复串口权限仅适用于 Linux；Windows 上的 COM 端口不需要该操作。",
         ));
     }
+    // An AppImage runs from a FUSE mount that root may not be able to traverse.
+    // The AppImage runtime exports the outer .AppImage file in $APPIMAGE, so
+    // re-run that file under pkexec instead of current_exe().
+    let exe = std::env::var_os("APPIMAGE")
+        .map(std::path::PathBuf::from)
+        .filter(|path| path.is_file())
+        .or_else(|| std::env::current_exe().ok());
     let pkexec = find_pkexec().ok_or_else(|| {
-        let exe = std::env::current_exe()
+        let exe = exe
+            .as_ref()
             .map(|path| path.to_string_lossy().to_string())
-            .unwrap_or_else(|_| "当前程序".to_string());
+            .unwrap_or_else(|| "当前程序".to_string());
         ApiError::new(
             "no_pkexec",
             format!(
@@ -643,8 +737,8 @@ fn fix_permissions() -> ApiResult<()> {
             ),
         )
     })?;
-    let exe = std::env::current_exe()
-        .map_err(|error| ApiError::new("io", format!("无法确定当前程序路径：{error}")))?;
+    let exe = exe
+        .ok_or_else(|| ApiError::new("io", "无法确定当前程序路径。"))?;
     let output = Command::new(&pkexec)
         .arg(&exe)
         .arg("--fix-serial-permissions")
@@ -723,7 +817,7 @@ mod tests {
         let frames = sim.take_frames(&request);
         assert_eq!(frames.len(), 1);
         let (seq, cmd, payload) = sim.respond(&frames[0]);
-        assert_eq!((seq, cmd, payload), (7, 0x81, vec![2, 0, 0, 4]));
+        assert_eq!((seq, cmd, payload), (7, 0x81, vec![0, 2, 0, 0, 4]));
     }
 
     #[test]
@@ -734,6 +828,42 @@ mod tests {
         assert_eq!(frames.len(), 1);
         let (seq, cmd, payload) = sim.respond(&frames[0]);
         assert_eq!((seq, cmd, payload), (9, 0x91, vec![0]));
+    }
+
+    #[test]
+    fn simulator_status_payload_has_result_prefix() {
+        let mut sim = SimState::default();
+        let frames = sim.take_frames(&build_frame(3, 0x12, &[]));
+        let (seq, cmd, payload) = sim.respond(&frames[0]);
+        assert_eq!((seq, cmd), (3, 0x92));
+        assert_eq!(payload.len(), 43);
+        assert_eq!(payload[0], 0);
+    }
+
+    #[test]
+    fn simulator_servo_read_has_result_prefix() {
+        let mut sim = SimState::default();
+        let frames = sim.take_frames(&build_frame(4, 0x30, &[1, 1]));
+        let (seq, cmd, payload) = sim.respond(&frames[0]);
+        assert_eq!((seq, cmd), (4, 0xB0));
+        assert_eq!(payload, vec![0, 0, 8, 0]);
+    }
+
+    #[test]
+    fn brltty_ch340_rules_are_commented_but_other_braille_rules_survive() {
+        let input = "# comment 1a86/7523 should stay\n\
+ENV{PRODUCT}==\"1a86/7523/*\", ENV{BRLTTY_BRAILLE_DRIVER}=\"bm\", GOTO=\"brltty_usb_run\"\n\
+ENV{PRODUCT}==\"1a86/5523/*\", ENV{BRLTTY_BRAILLE_DRIVER}=\"bm\", GOTO=\"brltty_usb_run\"\n\
+ENV{PRODUCT}==\"10c4/ea60/*\", ENV{BRLTTY_BRAILLE_DRIVER}=\"bm\", GOTO=\"brltty_usb_run\"\n";
+        let (output, changed) = comment_brltty_ch340(input);
+        assert!(changed);
+        assert!(output.contains("# comment 1a86/7523 should stay"));
+        assert!(output.contains("# Disabled by CyberCar J5 Console: ENV{PRODUCT}==\"1a86/7523/*\""));
+        assert!(output.contains("# Disabled by CyberCar J5 Console: ENV{PRODUCT}==\"1a86/5523/*\""));
+        assert!(output.contains("ENV{PRODUCT}==\"10c4/ea60/*\""));
+        let (again, changed_again) = comment_brltty_ch340(&output);
+        assert!(!changed_again);
+        assert_eq!(again, output);
     }
 
     #[test]

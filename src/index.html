@@ -63,7 +63,7 @@ table.proto{border-collapse:collapse;width:100%;margin:10px 0;font-size:13px}tab
 </div>
 <details id="guide" hidden><summary>接线与排查</summary>
 <p>断电接线。外接模块使用 3.3 V TTL，TXD → J5-1 RX，RXD → J5-2 TX，GND → J5-3，VCC 悬空。J2 保持 2–3。板载 Type-C 仅用于烧录和查询。</p>
-<p>先关闭占用端口的串口助手。控制板接入 12 V，打开开关，等待 3 秒。选择外接串口，页面会校验版本和状态回包。两块 CH340 名称可能相同，可拔下外接模块再看哪个端口消失。</p>
+<p>先关闭占用端口的串口助手。控制板接入 12 V，打开开关，等待 3 秒。选择外接串口，页面会校验版本和状态回包。两块 CH340 名称可能相同，可拔下外接模块再看哪个端口消失。Linux 上若 CH340 完全不出现，常见原因是 brltty 误占用或者没有串口权限：点“一键修复串口权限”，完成后重新插拔控制板。</p>
 <p>首次只接一台架空的电机，使用 20% 点动。若不转、卡住或发热，停止并断电检查。先核对 12 V、开关、插头方向、电机供电和线序。若 PWM 有值但编码器为零，检查轮子是否转动、编码器 3.3 V 及 A/B 相。无负载时也不要强行堵转。</p>
 <p>舵机无响应时，检查舵机供电、信号线、ID、角度模式和品牌插座。每个品牌先单独接一只，确认能读位置。移动已受理仅表示命令已发到总线，需看回读确认。众灵的马达模式不能用于本页角度测试。</p>
 <p>四路停机只撤去直流电机驱动，车轮会滑行。已下发的舵机动作仍可能继续，备用 5 V 保持原状态。异常时切断负载电源。</p></details>
@@ -94,6 +94,6 @@ table.proto{border-collapse:collapse;width:100%;margin:10px 0;font-size:13px}tab
 <p>错误码：0 成功，1 载荷长度错误，2 参数越界，3 不支持此命令，4 只读端口（请使用外接 CH340 接 J5），5 舵机未回复，6 舵机回包异常（同 ID 冲突），7 舵机总线发送失败。</p>
 </details>
 <details id="diag"><summary>运行环境与串口诊断</summary><pre id="diagText" class="diag">正在读取…</pre>
-<p class="note">本程序使用原生串口后端直接打开设备，不依赖浏览器的 Web Serial。Linux 下首次使用会安装 /etc/udev/rules.d/60-cybercar-serial.rules，让 USB 串口对所有用户可读写；AppImage 用户可点上方“一键修复串口权限”。</p></details>
+<p class="note">本程序使用原生串口后端直接打开设备，不依赖浏览器的 Web Serial。Linux 的 .deb/.rpm 安装包会自动安装 /etc/udev/rules.d/60-cybercar-serial.rules，并排除 brltty 对 CH340/CH341 的误占用；AppImage 或权限提示出现时，点上方“一键修复串口权限”。</p></details>
 </main><div id="toast" hidden role="status"></div>
 <script src="main.js"></script></body></html>

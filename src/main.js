@@ -82,9 +82,9 @@ function updatePermissionBanner(){
     setPermissionBanner(true,'当前用户无权访问：'+denied.map(p=>p.path).join('、')+'。点右侧按钮，由系统授权写入 udev 规则并立即生效（需要管理员密码）。');
     return;
   }
-  if(systemInfo?.is_linux&&!systemInfo.udev_rule_installed&&ports.some(p=>!p.simulated)&&!permAdvisoryShown){
+  if(systemInfo?.is_linux&&!systemInfo.udev_rule_installed&&!permAdvisoryShown){
     permAdvisoryShown=true;
-    setPermissionBanner(true,'建议安装一次性的 USB 串口 udev 规则，之后任何用户都不再需要手动加 dialout 组或改权限。装有 polkit 时会弹出管理员授权窗口；没有则会给出 sudo 命令。');
+    setPermissionBanner(true,'建议安装一次性的 USB 串口规则：让普通用户可读写串口，并排除 brltty 对 CH340/CH341 的误占用。装有 polkit 时会弹出管理员授权窗口；没有则会给出 sudo 命令。装完请重新插拔控制板。');
   }
 }
 
@@ -128,7 +128,7 @@ async function scanPorts(showToast=false){
   }finally{scanning=false}
 }
 
-$('portSel').onchange=()=>{selectedPort=$('portSel').value;};
+$('portSel').onchange=()=>{selectedPort=$('portSel').value;controls();};
 $('usbOnly').onchange=()=>renderPorts();
 $('refreshPorts').onclick=()=>{void scanPorts(true)};
 

@@ -36,8 +36,43 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
+      - name: Run backend tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
       - name: Build Tauri bundles
         run: npm run tauri build
+
+      - name: Verify Linux packages and permission helper
+        run: |
+          set -euo pipefail
+          deb=$(ls src-tauri/target/release/bundle/deb/*.deb)
+          rpm=$(ls src-tauri/target/release/bundle/rpm/*.rpm)
+          appimage=$(ls src-tauri/target/release/bundle/appimage/*.AppImage)
+
+          dpkg-deb -c "$deb" | grep -q 'etc/udev/rules.d/60-cybercar-serial.rules'
+          dpkg-deb -I "$deb" | grep -q 'udevadm'
+          dpkg-deb -I "$deb" | grep -q 'brltty'
+          rpm -qpl "$rpm" | grep -q '/etc/udev/rules.d/60-cybercar-serial.rules'
+          rpm -qp --scripts "$rpm" | grep -q 'udevadm'
+          rpm -qp --scripts "$rpm" | grep -q 'brltty'
+          # Tauri currently writes this script as RPM %pre, before payload files
+          # exist, so the script itself must also create the udev rule.
+          rpm -qp --scripts "$rpm" | grep -q 'ID_MM_PORT_IGNORE'
+          grep -q 'ID_MM_PORT_IGNORE' src-tauri/linux/postinstall.sh
+          test -s "$appimage"
+          sh -n src-tauri/linux/postinstall.sh
+
+          printf '%s\n' \
+            'ENV{PRODUCT}=="1a86/7523/*", ENV{BRLTTY_BRAILLE_DRIVER}="bm", GOTO="brltty_usb_run"' \
+            'ENV{PRODUCT}=="10c4/ea60/*", ENV{BRLTTY_BRAILLE_DRIVER}="bm", GOTO="brltty_usb_run"' \
+            | sudo tee /etc/udev/rules.d/85-brltty.rules >/dev/null
+          chmod +x "$appimage"
+          "$appimage" --appimage-extract >/dev/null
+          sudo ./squashfs-root/AppRun --fix-serial-permissions
+          sudo grep -q 'ttyUSB' /etc/udev/rules.d/60-cybercar-serial.rules
+          sudo grep -q '^# Disabled by CyberCar J5 Console:.*1a86/7523' /etc/udev/rules.d/85-brltty.rules
+          sudo grep -q '^ENV{PRODUCT}=="10c4/ea60' /etc/udev/rules.d/85-brltty.rules
+          rm -rf squashfs-root
 
       - name: Upload Linux packages
         uses: actions/upload-artifact@v4
