@@ -1,0 +1,15 @@
+﻿{
+  "name": "cybercar-j5-console",
+  "private": true,
+  "version": "2.0.0",
+  "description": "CyberCar V2 J5 native serial console for Windows and Linux",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "build:debug": "tauri build --debug"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.0.0"
+  }
+}

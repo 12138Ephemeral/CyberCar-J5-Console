@@ -1,0 +1,5 @@
+# CyberCar J5 Console: allow local users to access USB serial adapters
+# CH340/CH343 (1a86), CP210x (10c4), FTDI (0403) and all USB tty devices
+SUBSYSTEM=="tty", ENV{ID_BUS}=="usb", MODE="0666", ENV{ID_MM_DEVICE_IGNORE}="1"
+SUBSYSTEM=="tty", KERNEL=="ttyACM*", MODE="0666", ENV{ID_MM_DEVICE_IGNORE}="1"
+SUBSYSTEM=="tty", KERNEL=="ttyUSB*", MODE="0666", ENV{ID_MM_DEVICE_IGNORE}="1"

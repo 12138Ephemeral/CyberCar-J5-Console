@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CyberCar · J5 运动控制台</title>
+<style>
+:root{--ink:#142d40;--muted:#596e81;--line:#d8e2e9;--teal:#00796f;--blue:#315cb6;--red:#c72e39;--paper:white;--mono:"Cascadia Mono",Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:#f1f5f8;font:14px/1.55 "Segoe UI","Microsoft YaHei UI",sans-serif;font-variant-numeric:tabular-nums}
+main,.wrap{width:min(1340px,95%);margin:auto}main{padding:18px 0 40px}
+header{background:#102b40;color:#fff;position:sticky;top:0;z-index:4;box-shadow:0 3px 12px #162e4614}
+.flex,.between,.cluster,button{display:flex;align-items:center;gap:10px}.between{justify-content:space-between}.cluster{flex-wrap:wrap}
+header .wrap{min-height:72px;padding:12px 0;flex-wrap:wrap}h1,h2,h3,p{margin:0}h1{font-size:20px;line-height:1.35;letter-spacing:-.3px}h2{font-size:19px;letter-spacing:.2px}h3{font-size:16px}
+.brand{background:#64ead1;color:#103c41;border-radius:12px;width:42px;height:42px;display:grid;place-items:center}
+small,.sub{font-size:12.5px;color:var(--muted)}header small{color:#bfd3df;font:12px var(--mono);letter-spacing:.5px}
+button,input,select{font:inherit;color:inherit}button,select,input[type=number]{border:1px solid #cbd8e2;background:#fff;border-radius:8px;padding:7px 12px;min-height:35px}button{justify-content:center;cursor:pointer;font-weight:600;gap:6px;transition:background .13s,color .13s,box-shadow .13s;white-space:nowrap}button:hover:enabled{box-shadow:0 2px 6px #1c3e5520;border-color:#678da1}button:active:enabled{transform:translateY(1px)}button:disabled{cursor:not-allowed;opacity:.55}button svg{width:17px;height:17px}
+:focus-visible{outline:3px solid #51c8b2;outline-offset:2px}.primary,.active{background:var(--teal);border-color:var(--teal);color:white}#connect{background:#64ead1;color:#0b3436;border:0}#connect.on{background:#26475e;color:white}#stop{background:#d73440;color:white;border-color:#e9555e}#stop:disabled{opacity:.68}.led{display:inline-block;background:#91a8b7;border-radius:50%;width:8px;height:8px;margin-right:7px}.led.on{background:#67ebc5;box-shadow:0 0 0 4px #67ebc51f}
+kbd{font:11px var(--mono);background:#ffffff20;padding:2px 5px;border-radius:4px}
+.panel,article,details{border:1px solid var(--line);background:white;box-shadow:0 2px 4px #143e581f;border-radius:14px}article{min-width:0;padding:16px}
+.panel,details{padding:14px 18px}.status{display:flex;gap:0;align-items:center;flex-wrap:wrap}.metric{padding:0 22px;border-right:1px solid var(--line);min-width:144px}.metric:first-child{padding-left:0}.metric b{display:block;font-size:15px}.status .cluster{margin-left:auto}.status p{width:100%;margin-top:12px;padding-top:10px;border-top:1px solid #e8eef2;color:#496579;font-size:13px}#notice.bad,.bad{color:#b02d2b!important}#notice.good,.good{color:var(--teal)!important}
+#arm.on{background:#fff2de;border-color:#edba69;color:#964e00}
+.heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:25px 1px 12px}.heading h2{display:flex;align-items:center;gap:9px}.heading h2:before{content:"";display:inline-block;width:4px;height:19px;border-radius:2px;background:var(--teal)}
+.tag{font:600 12px var(--mono);border-radius:5px;padding:3px 6px;background:#ecf2f6;color:var(--muted)}.seg{display:flex;padding:3px;background:#dfe9ee;border-radius:9px}.seg button{background:none;border:none;min-height:29px;padding:4px 12px;color:#576b7c;font-size:13px}.seg .chosen{background:white;color:#0b5f5a;box-shadow:0 1px 4px #0c344b26}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.motor.live{border-color:#41a799;box-shadow:0 0 0 1px #41a799}
+.chip{color:var(--teal);display:grid;place-items:center;width:34px;height:34px;background:#e1f6ef;border-radius:9px}.chip svg{width:24px;height:24px}.motor h3{font:700 21px var(--mono)}.mono{font-family:var(--mono)}
+.plot{margin:12px 0;background:#f4f8fa;border-radius:9px;padding:8px 11px}.plot strong{font:700 25px var(--mono)}.plot svg{display:block;width:100%;height:40px;margin:5px 0}.plot path{fill:none;stroke:var(--teal);stroke-width:2;vector-effect:non-scaling-stroke}.plot span{font-weight:600}.plot line{stroke:#c4d4df;stroke-dasharray:4 4}.row{display:flex;align-items:center;gap:8px}.row button{padding:3px;min-width:31px;min-height:31px}.speed{font:700 19px var(--mono);color:var(--teal)}.buttons{display:grid;grid-template-columns:1fr .85fr 1fr;gap:7px;margin-top:12px}.buttons button{padding:7px 3px}.buttons .active{opacity:1}.brake{color:#b52f32;background:#fff6f4;border-color:#f2d3d1}
+input[type=range]{--accent:var(--teal);display:block;margin:0;min-width:0;flex:1;width:100%;height:32px;cursor:pointer;accent-color:var(--accent)}
+input[type=number]{width:68px;padding:4px 6px;font:600 15px var(--mono)}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.bus{--accent:var(--blue);padding:0;overflow:hidden}.bus.zl{--accent:#8c50ac}.bus>div:first-child{padding:13px 16px;background:#f5f8ff;color:var(--accent)}.bus.zl>div:first-child{background:#faf6ff}.bus h3{display:flex;gap:8px;align-items:center}.servo{padding:15px 17px;border-top:1px solid #e5ecf2}.servo label{font-size:13px}.servo input[type=range]{--accent:inherit}.servo .primary{background:var(--accent);border-color:var(--accent)}.servo b.actual{font:700 22px var(--mono);color:var(--accent)}.sbody{display:grid;grid-template-columns:106px minmax(0,1fr);gap:16px;align-items:center;margin:10px 0}.dial{text-align:center;line-height:1.1}.dial svg{width:98px;height:60px;display:block;margin:0 auto -20px;color:var(--accent)}.dial small{display:block;margin-top:4px}.servo .cluster{gap:7px}.servo button{padding:5px 10px;min-height:33px}.angles{color:var(--muted);font:12px var(--mono)}.smsg{font-size:12px;color:var(--muted);overflow-wrap:anywhere}.servo .feedback{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}.note{font-size:13px;color:var(--muted);margin:10px 0}select{padding:4px 7px}
+details{margin-top:15px}summary{font-weight:600;cursor:pointer}details p{margin:9px 0}#log{max-height:235px;overflow:auto;color:#cde7e9;background:#102b40;padding:14px;border-radius:9px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.7 var(--mono)}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#123044;color:white;padding:12px 18px;border-radius:10px;box-shadow:0 4px 24px #03172733;max-width:92%;z-index:8}#toast.err{background:#9a2730}a{color:#05695e}input[type=checkbox]{accent-color:var(--teal)}[hidden]{display:none!important}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;width:100%}
+.portbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;margin-top:10px;padding-top:10px;border-top:1px solid #ffffff26}
+.portbar label{display:flex;align-items:center;gap:7px;color:#cfe0ea;font-size:13px}
+.portbar select{min-width:320px;max-width:100%;background:#0c2233;color:#fff;border-color:#2f4a5e}
+.portbar select:disabled{opacity:.7}.portbar option{background:#0c2233;color:#fff}
+.portbar button{background:#1c3d55;color:#fff;border-color:#36566c;min-height:32px;padding:5px 11px}
+.portbar small{color:#a9c2d2}.portbar label.check{color:#cfe0ea;gap:5px}
+.banner{margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#fff8e8;border-color:#edc36d;box-shadow:0 2px 4px #143e581f}
+.banner b{margin-right:6px}.banner span{font-size:13px}.banner.sim{background:#eef8ff;border-color:#b9dcf2}
+.diag{white-space:pre-wrap;overflow-wrap:anywhere;font:12.5px/1.7 var(--mono);color:#334e61;background:#f6f9fb;border-radius:9px;padding:12px;margin-top:10px}
+table.proto{border-collapse:collapse;width:100%;margin:10px 0;font-size:13px}table.proto th,table.proto td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}table.proto th{background:#f3f8fa}
+.probe{border-top:1px solid var(--line);margin-top:10px;padding-top:8px;font-size:12.5px;color:var(--muted)}.motor{align-self:start} .heading,details{scroll-margin-top:190px}
+@media(max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.metric{padding:0 12px;min-width:110px}.sbody{gap:7px}.servo{padding:13px}.status{gap:10px}.status .cluster{margin-left:0}}
+@media(max-width:800px){.pair{grid-template-columns:1fr}header .wrap{gap:8px}h1{font-size:17px}.brand{width:35px;height:35px}.status .cluster{width:100%}.metric{min-width:85px;padding:0 8px}.metric b{font-size:13px}header .cluster{gap:6px}.heading{margin-top:18px}header button{font-size:13px;padding:6px 9px}header small{font-size:11px}kbd{display:none}.portbar select{min-width:0;flex:1 1 220px}}
+@media(max-width:575px){.grid{grid-template-columns:1fr}main,.wrap{width:94%}.panel{padding:12px}.status{display:grid;grid-template-columns:1fr 1fr}.status>*{grid-column:1/-1}.status .metric{grid-column:auto;border:0;padding:0}.status p{margin:0}header .cluster{width:100%;justify-content:space-between}.sub{font-size:12px}.heading .cluster{gap:7px}.buttons button{min-height:42px}.servo .feedback{gap:10px}.servo .smsg{width:100%}header .wrap{padding:8px 0}.portbar select{flex-basis:100%}.heading,details{scroll-margin-top:240px}}
+</style></head><body>
+<header><div class="wrap">
+<div class="topbar"><div class="flex"><div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M30 10H13a8 8 0 0 0 0 16h16M9 18h6l3-5 4 10 3-5h5"/></svg></div><div><h1>CyberCar <span style="font-weight:400">运动控制台</span></h1><small id="platformLine">J5 / UART4　115200 · 8N1</small></div></div>
+<div class="cluster"><span><i class="led" id="led"></i><span id="link">未连接</span></span>
+<button id="connect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v6m8-6v6M5 8h14v4a7 7 0 0 1-14 0zM12 19v4"/></svg><span id="connectText">连接串口</span></button><button id="stop" disabled><svg viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="3" fill="currentColor"/></svg>四路停机 <kbd>Esc</kbd></button></div></div>
+<div class="portbar"><label>串口设备<select id="portSel" aria-label="串口设备"><option value="">正在扫描…</option></select></label><button id="refreshPorts" title="重新扫描所有串口">↻ 刷新</button><label class="check"><input type="checkbox" id="usbOnly" checked>仅显示 USB 串口</label><small id="portHint">正在扫描串口…</small></div>
+</div></header>
+<main>
+<div class="panel status">
+<div class="metric"><small>控制板固件</small><b id="fw">待识别</b></div>
+<div class="metric"><small>系统时钟</small><b id="clock">—</b></div>
+<div class="metric"><small>驱动状态</small><b id="drive">—</b></div>
+<div class="metric"><small>往返延迟</small><b id="latency">—</b></div>
+<div class="cluster"><button id="help">接线与排查</button><button class="primary" id="arm" disabled>启用控制</button></div>
+<p id="notice" role="status">请选外接 CH340 对应的端口。连接时只查询状态，确认车轮架空、舵机有活动空间后再启用控制。</p>
+</div>
+<div class="panel banner" id="permBanner" hidden>
+<div><b>串口权限不足</b><span id="permText">当前用户没有访问该 USB 串口的权限。</span></div>
+<button class="primary" id="fixPerm">一键修复串口权限</button>
+</div>
+<details id="guide" hidden><summary>接线与排查</summary>
+<p>断电接线。外接模块使用 3.3 V TTL，TXD → J5-1 RX，RXD → J5-2 TX，GND → J5-3，VCC 悬空。J2 保持 2–3。板载 Type-C 仅用于烧录和查询。</p>
+<p>先关闭占用端口的串口助手。控制板接入 12 V，打开开关，等待 3 秒。选择外接串口，页面会校验版本和状态回包。两块 CH340 名称可能相同，可拔下外接模块再看哪个端口消失。</p>
+<p>首次只接一台架空的电机，使用 20% 点动。若不转、卡住或发热，停止并断电检查。先核对 12 V、开关、插头方向、电机供电和线序。若 PWM 有值但编码器为零，检查轮子是否转动、编码器 3.3 V 及 A/B 相。无负载时也不要强行堵转。</p>
+<p>舵机无响应时，检查舵机供电、信号线、ID、角度模式和品牌插座。每个品牌先单独接一只，确认能读位置。移动已受理仅表示命令已发到总线，需看回读确认。众灵的马达模式不能用于本页角度测试。</p>
+<p>四路停机只撤去直流电机驱动，车轮会滑行。已下发的舵机动作仍可能继续，备用 5 V 保持原状态。异常时切断负载电源。</p></details>
+<div class="heading"><h2>直流电机 <span class="tag">GB520 × 4</span></h2><div class="cluster"><button id="zero" disabled>计数清零</button><div class="seg"><button id="pulse" class="chosen" aria-pressed="true">点动 0.5 s</button><button id="run" aria-pressed="false">连续运行</button></div></div></div>
+<div id="motors" class="grid"></div>
+<p class="note">滑块设定 PWM 占空比，点击方向启动，运行中可调速。换向前先停稳。切到后台或窗口失焦时停止四路，固件失联约 500 ms 撤去驱动。</p>
+<div class="heading"><h2>总线舵机 <span class="tag">2 + 2</span></h2><div class="cluster"><label>动作时间 <select id="duration"><option value="300">0.3 秒</option><option value="500">0.5 秒</option><option value="1000" selected>1 秒</option><option value="2000">2 秒</option><option value="3000">3 秒</option></select></label><label><input type="checkbox" id="release">松开滑块即发送</label><button id="readAll" disabled>读取四路</button></div></div>
+<div class="pair" id="buses"></div>
+<p class="note">同品牌两座共用总线，按 ID 寻址。角度由原始位置换算，亚博 96–4000 对应约 0–300°，众灵 500–2500 对应默认 0–270°。界面 ID 只选择设备。</p>
+<details id="idSetup"><summary>同品牌两只舵机如何分配 ID</summary><p>出厂亚博通常为 1，众灵为 0。请断电后只接第二只同品牌舵机，重新供电，先读取原 ID，再单独写入新 ID。成功后断电接回第一只。两路分别填写不同 ID。</p>
+<div class="cluster"><select aria-label="修改 ID 的品牌" id="brand"><option value="0">亚博</option><option value="1">众灵</option></select><label>原 ID <input id="oldID" type="number" value="1"></label><label>新 ID <input type="number" id="newID" value="2"></label><label><input type="checkbox" id="alone">该品牌只接了一只</label><button id="assign" disabled>写入并回读</button></div><p id="idResult"></p></details>
+<div class="heading"><h2>备用电源 <span class="tag">5 V</span></h2><small>断开串口和四路停机均不会关闭电源输出</small></div>
+<div class="panel cluster"><button id="aux0" disabled>J10　—</button><button id="aux1" disabled>J11　—</button><button id="auxOff" disabled>两路关闭</button><small>显示固件开关状态，实际电压需测量确认。</small></div>
+<details id="console"><summary>通信记录与 HEX 帧　<span id="stats" class="sub"></span></summary><div class="cluster" style="margin-top:10px"><label><input id="trace" type="checkbox">显示周期帧</label><button id="clear">清空记录</button><a href="#protocol" id="protoLink">指令表 / 协议摘要</a></div><pre id="log"></pre></details>
+<details id="protocol"><summary>指令表 / 协议摘要（离线）</summary>
+<p>帧格式：<b>AA 55 | 01 | ID | CMD | LEN | 数据 | CRC16（低字节在前） | 0D 0A</b>。CRC16 覆盖从 01 到数据结尾，初值 0xFFFF、多项式 0xA001。LEN 为数据长度（1–48），应答 CMD = 请求 CMD | 0x80，错误码位于应答数据第 1 字节。</p>
+<table class="proto"><tr><th>CMD</th><th>名称</th><th>请求数据</th><th>说明</th></tr>
+<tr><td>0x01</td><td>版本</td><td>—</td><td>应答 4 字节：主版本、次版本、时钟源、通道数</td></tr>
+<tr><td>0x10</td><td>电机</td><td>4 × int16 LE（±占空比 × 10）</td><td>四路 PWM 一次性下发，周期约 90 ms</td></tr>
+<tr><td>0x11</td><td>停机</td><td>—</td><td>撤去四路直流电机驱动</td></tr>
+<tr><td>0x12</td><td>状态</td><td>—</td><td>应答 42 字节：标志、5V 掩码、4×计数 int32、4×速度 int32、4×PWM int16</td></tr>
+<tr><td>0x13</td><td>清零</td><td>—</td><td>四路编码器累计计数清零</td></tr>
+<tr><td>0x20</td><td>5 V</td><td>[掩码]</td><td>bit0 = J10，bit1 = J11</td></tr>
+<tr><td>0x30</td><td>亚博舵机</td><td>[0, ID, posLE, msLE] 移动<br>[1, ID] 读位置<br>[2, 旧ID, 新ID] 改 ID</td><td>YB-SD15M，位置 96–4000（约 0–300°）</td></tr>
+<tr><td>0x31</td><td>众灵舵机</td><td>同上</td><td>ZP10S，位置 500–2500（默认 0–270°）</td></tr>
+</table>
+<p>状态字节：bit0 已使能、bit1 指令超时；位 1 低两位为 5 V 开关。舵机读位置应答 3 字节：[位置低, 位置高, 错误码]。</p>
+<p>错误码：0 成功，1 载荷长度错误，2 参数越界，3 不支持此命令，4 只读端口（请使用外接 CH340 接 J5），5 舵机未回复，6 舵机回包异常（同 ID 冲突），7 舵机总线发送失败。</p>
+</details>
+<details id="diag"><summary>运行环境与串口诊断</summary><pre id="diagText" class="diag">正在读取…</pre>
+<p class="note">本程序使用原生串口后端直接打开设备，不依赖浏览器的 Web Serial。Linux 下首次使用会安装 /etc/udev/rules.d/60-cybercar-serial.rules，让 USB 串口对所有用户可读写；AppImage 用户可点上方“一键修复串口权限”。</p></details>
+</main><div id="toast" hidden role="status"></div>
+<script src="main.js"></script></body></html>

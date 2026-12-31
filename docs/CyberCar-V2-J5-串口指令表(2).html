@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>CyberCar · J5 运动控制台</title>
+<style>
+:root{--ink:#142d40;--muted:#596e81;--line:#d8e2e9;--teal:#00796f;--blue:#315cb6;--red:#c72e39;--paper:white;--mono:"Cascadia Mono",Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:#f1f5f8;font:14px/1.55 "Segoe UI","Microsoft YaHei UI",sans-serif;font-variant-numeric:tabular-nums}
+main,.wrap{width:min(1340px,95%);margin:auto}main{padding:18px 0 40px}
+header{background:#102b40;color:#fff;position:sticky;top:0;z-index:4;box-shadow:0 3px 12px #162e4614}
+.flex,.between,.cluster,button{display:flex;align-items:center;gap:10px}.between{justify-content:space-between}.cluster{flex-wrap:wrap}
+header .wrap{min-height:72px;padding:12px 0;flex-wrap:wrap}h1,h2,h3,p{margin:0}h1{font-size:20px;line-height:1.35;letter-spacing:-.3px}h2{font-size:19px;letter-spacing:.2px}h3{font-size:16px}
+.brand{background:#64ead1;color:#103c41;border-radius:12px;width:42px;height:42px;display:grid;place-items:center}
+small,.sub{font-size:12.5px;color:var(--muted)}header small{color:#bfd3df;font:12px var(--mono);letter-spacing:.5px}
+button,input,select{font:inherit;color:inherit}button,select,input[type=number]{border:1px solid #cbd8e2;background:#fff;border-radius:8px;padding:7px 12px;min-height:35px}button{justify-content:center;cursor:pointer;font-weight:600;gap:6px;transition:background .13s,color .13s,box-shadow .13s;white-space:nowrap}button:hover:enabled{box-shadow:0 2px 6px #1c3e5520;border-color:#678da1}button:active:enabled{transform:translateY(1px)}button:disabled{cursor:not-allowed;opacity:.55}button svg{width:17px;height:17px}
+:focus-visible{outline:3px solid #51c8b2;outline-offset:2px}.primary,.active{background:var(--teal);border-color:var(--teal);color:white}#connect{background:#64ead1;color:#0b3436;border:0}#connect.on{background:#26475e;color:white}#stop{background:#d73440;color:white;border-color:#e9555e}#stop:disabled{opacity:.68}.led{display:inline-block;background:#91a8b7;border-radius:50%;width:8px;height:8px;margin-right:7px}.led.on{background:#67ebc5;box-shadow:0 0 0 4px #67ebc51f}
+kbd{font:11px var(--mono);background:#ffffff20;padding:2px 5px;border-radius:4px}
+.panel,article,details{border:1px solid var(--line);background:white;box-shadow:0 2px 4px #143e581f;border-radius:14px}article{min-width:0;padding:16px}
+.panel,details{padding:14px 18px}.status{display:flex;gap:0;align-items:center;flex-wrap:wrap}.metric{padding:0 22px;border-right:1px solid var(--line);min-width:144px}.metric:first-child{padding-left:0}.metric b{display:block;font-size:15px}.status .cluster{margin-left:auto}.status p{width:100%;margin-top:12px;padding-top:10px;border-top:1px solid #e8eef2;color:#496579;font-size:13px}#notice.bad,.bad{color:#b02d2b!important}#notice.good,.good{color:var(--teal)!important}
+#arm.on{background:#fff2de;border-color:#edba69;color:#964e00}
+.heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:25px 1px 12px}.heading h2{display:flex;align-items:center;gap:9px}.heading h2:before{content:"";display:inline-block;width:4px;height:19px;border-radius:2px;background:var(--teal)}
+.tag{font:600 12px var(--mono);border-radius:5px;padding:3px 6px;background:#ecf2f6;color:var(--muted)}.seg{display:flex;padding:3px;background:#dfe9ee;border-radius:9px}.seg button{background:none;border:none;min-height:29px;padding:4px 12px;color:#576b7c;font-size:13px}.seg .chosen{background:white;color:#0b5f5a;box-shadow:0 1px 4px #0c344b26}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.motor.live{border-color:#41a799;box-shadow:0 0 0 1px #41a799}
+.chip{color:var(--teal);display:grid;place-items:center;width:34px;height:34px;background:#e1f6ef;border-radius:9px}.chip svg{width:24px;height:24px}.motor h3{font:700 21px var(--mono)}.mono{font-family:var(--mono)}
+.plot{margin:12px 0;background:#f4f8fa;border-radius:9px;padding:8px 11px}.plot strong{font:700 25px var(--mono)}.plot svg{display:block;width:100%;height:40px;margin:5px 0}.plot path{fill:none;stroke:var(--teal);stroke-width:2;vector-effect:non-scaling-stroke}.plot span{font-weight:600}.plot line{stroke:#c4d4df;stroke-dasharray:4 4}.row{display:flex;align-items:center;gap:8px}.row button{padding:3px;min-width:31px;min-height:31px}.speed{font:700 19px var(--mono);color:var(--teal)}.buttons{display:grid;grid-template-columns:1fr .85fr 1fr;gap:7px;margin-top:12px}.buttons button{padding:7px 3px}.buttons .active{opacity:1}.brake{color:#b52f32;background:#fff6f4;border-color:#f2d3d1}
+input[type=range]{--accent:var(--teal);display:block;margin:0;min-width:0;flex:1;width:100%;height:32px;cursor:pointer;accent-color:var(--accent)}
+input[type=number]{width:68px;padding:4px 6px;font:600 15px var(--mono)}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.bus{--accent:var(--blue);padding:0;overflow:hidden}.bus.zl{--accent:#8c50ac}.bus>div:first-child{padding:13px 16px;background:#f5f8ff;color:var(--accent)}.bus.zl>div:first-child{background:#faf6ff}.bus h3{display:flex;gap:8px;align-items:center}.servo{padding:15px 17px;border-top:1px solid #e5ecf2}.servo label{font-size:13px}.servo input[type=range]{--accent:inherit}.servo .primary{background:var(--accent);border-color:var(--accent)}.servo b.actual{font:700 22px var(--mono);color:var(--accent)}.sbody{display:grid;grid-template-columns:106px minmax(0,1fr);gap:16px;align-items:center;margin:10px 0}.dial{text-align:center;line-height:1.1}.dial svg{width:98px;height:60px;display:block;margin:0 auto -20px;color:var(--accent)}.dial small{display:block;margin-top:4px}.servo .cluster{gap:7px}.servo button{padding:5px 10px;min-height:33px}.angles{color:var(--muted);font:12px var(--mono)}.smsg{font-size:12px;color:var(--muted);overflow-wrap:anywhere}.servo .feedback{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}.note{font-size:13px;color:var(--muted);margin:10px 0}select{padding:4px 7px}
+details{margin-top:15px}summary{font-weight:600;cursor:pointer}details p{margin:9px 0}#log{max-height:235px;overflow:auto;color:#cde7e9;background:#102b40;padding:14px;border-radius:9px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.7 var(--mono)}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#123044;color:white;padding:12px 18px;border-radius:10px;box-shadow:0 4px 24px #03172733;max-width:92%;z-index:8}#toast.err{background:#9a2730}a{color:#05695e}input[type=checkbox]{accent-color:var(--teal)}[hidden]{display:none!important}
+@media(max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.metric{padding:0 12px;min-width:110px}.sbody{gap:7px}.servo{padding:13px}.status{gap:10px}.status .cluster{margin-left:0}}
+@media(max-width:800px){.pair{grid-template-columns:1fr}header .wrap{gap:8px}h1{font-size:17px}.brand{width:35px;height:35px}.status .cluster{width:100%}.metric{min-width:85px;padding:0 8px}.metric b{font-size:13px}header .cluster{gap:6px}.heading{margin-top:18px}header button{font-size:13px;padding:6px 9px}header small{font-size:11px}kbd{display:none}}
+@media(max-width:575px){.grid{grid-template-columns:1fr}main,.wrap{width:94%}.panel{padding:12px}.status{display:grid;grid-template-columns:1fr 1fr}.status>*{grid-column:1/-1}.status .metric{grid-column:auto;border:0;padding:0}.status p{margin:0}header .cluster{width:100%;justify-content:space-between}.sub{font-size:12px}.heading .cluster{gap:7px}.buttons button{min-height:42px}.servo .feedback{gap:10px}.servo .smsg{width:100%}header .wrap{padding:8px 0}}
+.probe{border-top:1px solid var(--line);margin-top:10px;padding-top:8px;font-size:12.5px;color:var(--muted)}.motor{align-self:start} .heading,details{scroll-margin-top:130px}</style></head><body>
+<header><div class="wrap between"><div class="flex"><div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M30 10H13a8 8 0 0 0 0 16h16M9 18h6l3-5 4 10 3-5h5"/></svg></div><div><h1>CyberCar <span style="font-weight:400">运动控制台</span></h1><small>J5 / UART4　115200 · 8N1</small></div></div>
+<div class="cluster"><span><i class="led" id="led"></i><span id="link">未连接</span></span>
+<button id="connect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v6m8-6v6M5 8h14v4a7 7 0 0 1-14 0zM12 19v4"/></svg><span id="connectText">连接串口</span></button><button id="stop" disabled><svg viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="3" fill="currentColor"/></svg>四路停机 <kbd>Esc</kbd></button></div></div></header>
+<main>
+<div class="panel status">
+<div class="metric"><small>控制板固件</small><b id="fw">待识别</b></div>
+<div class="metric"><small>系统时钟</small><b id="clock">—</b></div>
+<div class="metric"><small>驱动状态</small><b id="drive">—</b></div>
+<div class="metric"><small>往返延迟</small><b id="latency">—</b></div>
+<div class="cluster"><button id="help">接线与排查</button><button class="primary" id="arm" disabled>启用控制</button></div>
+<p id="notice" role="status">请选外接 CH340 对应的端口。连接时只查询状态，确认车轮架空、舵机有活动空间后再启用控制。</p>
+</div>
+<details id="guide" hidden><summary>接线与排查</summary>
+<p>断电接线。外接模块使用 3.3 V TTL，TXD → J5-1 RX，RXD → J5-2 TX，GND → J5-3，VCC 悬空。J2 保持 2–3。板载 Type-C 仅用于烧录和查询。</p>
+<p>先关闭占用端口的串口助手。控制板接入 12 V，打开开关，等待 3 秒。选择外接串口，页面会校验版本和状态回包。两块 CH340 名称可能相同，可拔下外接模块再看哪个端口消失。</p>
+<p>首次只接一台架空的电机，使用 20% 点动。若不转、卡住或发热，停止并断电检查。先核对 12 V、开关、插头方向、电机供电和线序。若 PWM 有值但编码器为零，检查轮子是否转动、编码器 3.3 V 及 A/B 相。无负载时也不要强行堵转。</p>
+<p>舵机无响应时，检查舵机供电、信号线、ID、角度模式和品牌插座。每个品牌先单独接一只，确认能读位置。移动已受理仅表示命令已发到总线，需看回读确认。众灵的马达模式不能用于本页角度测试。</p>
+<p>四路停机只撤去直流电机驱动，车轮会滑行。已下发的舵机动作仍可能继续，备用 5 V 保持原状态。异常时切断负载电源。</p></details>
+<div class="heading"><h2>直流电机 <span class="tag">GB520 × 4</span></h2><div class="cluster"><button id="zero" disabled>计数清零</button><div class="seg"><button id="pulse" class="chosen" aria-pressed="true">点动 0.5 s</button><button id="run" aria-pressed="false">连续运行</button></div></div></div>
+<div id="motors" class="grid"></div>
+<p class="note">滑块设定 PWM 占空比，点击方向启动，运行中可调速。换向前先停稳。切到后台或窗口失焦时停止四路，固件失联约 500 ms 撤去驱动。</p>
+<div class="heading"><h2>总线舵机 <span class="tag">2 + 2</span></h2><div class="cluster"><label>动作时间 <select id="duration"><option value="300">0.3 秒</option><option value="500">0.5 秒</option><option value="1000" selected>1 秒</option><option value="2000">2 秒</option><option value="3000">3 秒</option></select></label><label><input type="checkbox" id="release">松开滑块即发送</label><button id="readAll" disabled>读取四路</button></div></div>
+<div class="pair" id="buses"></div>
+<p class="note">同品牌两座共用总线，按 ID 寻址。角度由原始位置换算，亚博 96–4000 对应约 0–300°，众灵 500–2500 对应默认 0–270°。界面 ID 只选择设备。</p>
+<details id="idSetup"><summary>同品牌两只舵机如何分配 ID</summary><p>出厂亚博通常为 1，众灵为 0。请断电后只接第二只同品牌舵机，重新供电，先读取原 ID，再单独写入新 ID。成功后断电接回第一只。两路分别填写不同 ID。</p>
+<div class="cluster"><select aria-label="修改 ID 的品牌" id="brand"><option value="0">亚博</option><option value="1">众灵</option></select><label>原 ID <input id="oldID" type="number" value="1"></label><label>新 ID <input type="number" id="newID" value="2"></label><label><input type="checkbox" id="alone">该品牌只接了一只</label><button id="assign" disabled>写入并回读</button></div><p id="idResult"></p></details>
+<div class="heading"><h2>备用电源 <span class="tag">5 V</span></h2><small>断开串口和四路停机均不会关闭电源输出</small></div>
+<div class="panel cluster"><button id="aux0" disabled>J10　—</button><button id="aux1" disabled>J11　—</button><button id="auxOff" disabled>两路关闭</button><small>显示固件开关状态，实际电压需测量确认。</small></div>
+<details id="console"><summary>通信记录与 HEX 帧　<span id="stats" class="sub"></span></summary><div class="cluster" style="margin-top:10px"><label><input id="trace" type="checkbox">显示周期帧</label><button id="clear">清空记录</button><a href="CyberCar-V2-J5-原始指令表.html" target="_blank" rel="noopener">原始指令表</a></div><pre id="log"></pre></details>
+</main><div id="toast" hidden role="status"></div>
+<script>
+'use strict';
+
+const $=id=>document.getElementById(id),now=()=>performance.now(),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const label=(id,v)=>$(id).textContent=v;
+let session=null, opening=false, armed=false, continuous=false, lastState=0, aux=null, pendingAux=false, pollBusy=false;
+let tx=0,rx=0,bad=0,logLines=[],toastTimer,seq=0;
+const names={1:'版本',16:'电机',17:'停机',18:'状态',19:'清零',32:'5 V',48:'亚博',49:'众灵'};
+const errors=['成功','载荷长度错误','参数越界','不支持此命令','只读端口，请使用外接 CH340 接 J5','舵机未回复，请检查供电和 ID','舵机回包异常，请检查同 ID 冲突','舵机总线发送失败'];
+const hex=a=>Array.from(a,n=>n.toString(16).padStart(2,'0').toUpperCase()).join(' ');
+const le=n=>[n&255,(n>>8)&255];
+function crc(a){let v=65535;for(const x of a){v^=x<<8;for(let i=0;i<8;i++)v=((v<<1)^((v&32768)?4129:0))&65535}return v}
+function frame(id,cmd,p){const a=[1,id,cmd,p.length,...p];return new Uint8Array([170,85,...a,...le(crc(a)),13,10])}
+function stats(){label('stats','发送 '+tx+'　有效应答 '+rx+'　异常 '+bad)}
+function log(s){logLines.unshift(new Date().toLocaleTimeString('zh-CN',{hour12:false})+'  '+s);logLines.length=Math.min(logLines.length,100);label('log',logLines.join('\n'))}
+function notice(s,c=''){$('notice').className=c;label('notice',s)}
+function toast(s,error=false){log(s);clearTimeout(toastTimer);const t=$('toast');t.textContent=s;t.className=error?'err':'';t.hidden=false;toastTimer=setTimeout(()=>t.hidden=true,3600)}
+function fail(s){toast(s,true);notice(s,'bad')}
+$('clear').onclick=()=>{logLines=[];label('log','')};
+$('help').onclick=()=>{const e=$('guide');e.hidden=e.open;e.open=!e.hidden;if(e.open)window.scrollTo(0,0)};
+function online(){return !!session?.ready&&!session.closing}
+function request(s,cmd,p=[],timeout=240,quiet=false){
+ if(!s||s!==session||!s.writer||s.closing&&cmd!==17)return Promise.reject(Error('串口已断开'));
+ let id=seq=(seq+1)&255;
+ while(s.wait.has(id))id=seq=(seq+1)&255;
+ const packet=frame(id,cmd,p);
+ return new Promise((resolve,reject)=>{
+  const entry={cmd,resolve,reject,start:now(),quiet};
+  function abort(err){if(s.wait.get(id)!==entry)return;s.wait.delete(id);clearTimeout(entry.timer);bad++;stats();reject(err)}
+  entry.timer=setTimeout(()=>abort(Error(names[cmd]+'应答超时')),timeout);
+  s.wait.set(id,entry);tx++;stats();
+  if(!quiet||$('trace').checked)log('TX '+hex(packet));
+  s.writer.write(packet).catch(e=>abort(Error('写入失败 '+e.message)));
+ })
+}
+function parse(s,chunk){
+ for(const v of chunk)s.buf.push(v);
+ const b=s.buf;
+ while(b.length>=2){
+  if(b[0]!=170||b[1]!=85){b.shift();continue}
+  if(b.length<6)return;
+  const n=b[5],end=n+6;
+  if(b[2]!==1||n<1||n>48){b.shift();continue}
+  if(b.length<end+4)return;
+  if(b[end+2]!==13||b[end+3]!==10||crc(b.slice(2,end))!==(b[end]|b[end+1]<<8)){b.shift();bad++;stats();continue}
+  const a=b.splice(0,end+4),entry=s.wait.get(a[3]);
+  if(!entry||a[4]!=(entry.cmd|128))continue;
+  s.wait.delete(a[3]);clearTimeout(entry.timer);rx++;
+  if(!entry.quiet||$('trace').checked||a[6])log('RX '+hex(a));
+  if(a[6]){bad++;entry.reject(Error(names[entry.cmd]+' · '+(errors[a[6]]||'未知错误')+' ['+hex([a[6]])+']'))}
+  else{
+   if(entry.cmd===18)label('latency',Math.round(now()-entry.start)+' ms');
+   entry.resolve(Uint8Array.from(a.slice(7,end)));
+  }
+  stats();
+ }
+}
+async function readLoop(s){
+ let reason='设备已断开';
+ try{while(!s.closing){const {value,done}=await s.reader.read();if(done)break;if(value)parse(s,value)}}
+ catch(e){reason='读取中断 '+e.message}
+ finally{try{s.reader.releaseLock()}catch{}if(!s.closing&&session===s)void disconnect(s,reason,true)}
+}
+function controls(){
+ const ok=online(),can=ok&&armed;
+ $('connect').disabled=opening||!!session?.closing;
+ $('connect').classList.toggle('on',ok);label('connectText',session?.closing?'断开中':opening?'连接中…':ok?'断开串口':'连接串口');
+ label('link',ok?'J5 已连接':opening?'握手中':'未连接');$('led').classList.toggle('on',ok);
+ $('arm').disabled=!ok;$('arm').classList.toggle('on',can);label('arm',can?'锁定控制':'启用控制');
+ $('stop').disabled=!ok;$('zero').disabled=!can;$('assign').disabled=!can||idBusy;$('readAll').disabled=!ok||readingAll;
+ for(const m of motors){m.f.disabled=m.r.disabled=!can;m.stop.disabled=!can}
+ for(const x of servos){x.read.disabled=!ok||x.busy;x.send.disabled=x.mid.disabled=!can||x.busy;x.id.disabled=x.busy}
+ for(const k of ['aux0','aux1','auxOff'])$(k).disabled=!can||pendingAux||aux===null;
+}
+async function connect(){
+ if(session||opening)return;
+ if(!navigator.serial){fail('此页面需要桌面 Chrome 的 Web Serial，请用 Chrome 直接打开本地 HTML。');return}
+ opening=true;controls();let s;
+ try{
+  const port=await navigator.serial.requestPort();
+  s={port,wait:new Map(),buf:[],ready:false,closing:false};session=s;
+  await port.open({baudRate:115200,dataBits:8,stopBits:1,parity:'none',flowControl:'none',bufferSize:4096});
+  s.opened=true;s.writer=port.writable.getWriter();s.reader=port.readable.getReader();s.loop=readLoop(s);
+  tx=rx=bad=0;stats();notice('正在用 115200、8N1 查询 J5，请稍候…');
+  let info;
+  for(let i=0;i<9&&!s.closing;i++){
+   try{info=await request(s,1,[],300);break}catch(e){if(s.closing)throw e;await sleep(70)}
+  }
+  if(!info)throw Error('J5 无应答。请选外接模块，检查 TX / RX 交叉、共地、供电和 BOOT0 接地。板载 Type-C 不支持此控制方式。');
+  if(info.length!==4||info[0]!==2||info[3]!==4||info[2]>2)throw Error('未识别到 CyberCar V2 四路控制器');
+  const st=await request(s,18);
+  if(s!==session||s.closing)return;
+  showState(st);s.ready=true;lastMotor=0;lastPoll=now();label('fw','CyberCar '+info[0]+'.'+info[1]);label('clock',['8 MHz · HSI','72 MHz · HSE','64 MHz · HSI'][info[2]]);
+  notice('J5 通信正常。请确认已接 12 V、开关为 ON、车轮架空，点击「启用控制」后可试转。','good');
+  log('J5 握手通过，未发送运动指令');s.timer=setInterval(()=>tick(s),25);
+ }catch(e){
+  if(s&&!s.closing)await disconnect(s,'',true);
+  if(e.name==='NotFoundError')notice('已取消选择串口。');
+  else fail(e.name==='NetworkError'?'串口打开失败，请关闭串口助手及其他占用端口的程序。':e.message);
+ }finally{opening=false;controls()}
+}
+async function disconnect(s,reason='',lost=false){
+ if(!s||s.closing||s!==session)return;
+ const wasDriving=moving()||motorBusy;
+ s.closing=true;clearInterval(s.timer);armed=false;clearMotion();controls();
+ if(!lost&&s.ready&&wasDriving){try{await request(s,17,[],180)}catch{reason='停止未确认，请核对电机状态，必要时切断 12 V。'}}
+ for(const entry of s.wait.values()){clearTimeout(entry.timer);entry.reject(Error('串口已断开'))}
+ s.wait.clear();
+ try{await s.reader?.cancel()}catch{}try{await s.loop}catch{}
+ try{s.writer?.releaseLock()}catch{}try{if(s.opened)await s.port.close()}catch{}
+ if(session!==s)return;
+ session=null;aux=null;pendingAux=false;motorBusy=false;pollBusy=false;stopBusy=false;lastState=0;readingAll=false;idBusy=false;
+ for(const id of ['clock','latency','drive'])label(id,'—');
+ label('fw','待识别');updateAux();$('release').checked=false;$('alone').checked=false;
+ for(const m of motors){m.history=[];m.countValue=null;m.probe=null;m.result.hidden=true;m.path.setAttribute('d','');m.rate.textContent=m.count.textContent=m.pwm.textContent='—'}
+ for(const x of servos){x.busy=false;resetServo(x)}
+ controls();log(reason||'串口已关闭');notice(reason||'已断开。重新连接后需再次启用控制。',reason?'bad':'');
+}
+$('connect').onclick=()=>online()?disconnect(session):connect();
+navigator.serial?.addEventListener('disconnect',e=>{if(session?.port===e.target)void disconnect(session,'串口已拔出，请检查电机是否停稳。',true)});
+function setLock(text){
+ armed=false;$('release').checked=false;controls();notice(text);
+}
+$('arm').onclick=()=>{
+ if(!online())return;
+ if(armed){halt('已锁定控制',true);return}
+ if(now()-lastState>600||stopBusy){fail('请等候有效状态回包。');return}
+ armed=true;controls();notice('控制已启用。Esc 停止四路直流电机，舵机和 5 V 输出保持原状态。','good')
+};
+const motors=[],servos=[];
+let motorBusy=false,stopBusy=false,lastMotor=0,lastPoll=0,dirty=false,readingAll=false,idBusy=false;
+const motorIcon='<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.8"><path d="M3 9h4l3-3h10l3 3v10l-3 3H10l-3-3H3zM23 12h4v4h-4M7 9v10M11 10v8m4-8v8m4-8v8"/></svg>';
+function makeMotor(i){
+ const a=document.createElement('article');a.className='motor';a.id='m'+i;
+ a.innerHTML=`<div class="between"><div class="flex"><span class="chip">${motorIcon}</span><h3>M${i+1}</h3><span class="tag">J${12+i}</span></div><small class="direction">待机</small></div>
+ <div class="plot"><div class="between"><div><strong>—</strong> <small>计数/s</small></div><small>板端 PWM <span class="pwm">—</span></small></div><svg viewBox="0 0 240 40" preserveAspectRatio="none"><line x1="0" x2="240" y1="20" y2="20"/><path/></svg><div class="between"><small>编码器累计</small><span class="count mono">—</span></div></div>
+ <div class="between"><b>设定 PWM</b><span class="speed">20%</span></div>
+ <div class="row"><button class="minus" aria-label="M${i+1} 减速 5%">−</button><input type="range" aria-label="M${i+1} 占空比" min="0" max="100" value="20"><button class="plus" aria-label="M${i+1} 加速 5%">＋</button></div>
+ <div class="buttons"><button class="r">↶ 反转</button><button class="brake">停止</button><button class="f">↷ 正转</button></div><div class="probe" hidden></div>`;
+ $('motors').append(a);
+ const q=t=>a.querySelector(t),m={a,i,dir:0,until:0,r:q('.r'),f:q('.f'),stop:q('.brake'),range:q('input'),rate:q('strong'),count:q('.count'),pwm:q('.pwm'),path:q('.plot path'),result:q('.probe'),history:[],probe:null,countValue:null};
+ motors.push(m);
+ function change(v){
+  m.range.value=Math.min(100,Math.max(0,v));q('.speed').textContent=m.range.value+'%';
+  if(m.dir){if(!+m.range.value)direction(m,0);else dirty=true}
+ }
+ m.range.oninput=()=>change(+m.range.value);q('.minus').onclick=()=>change(+m.range.value-5);q('.plus').onclick=()=>change(+m.range.value+5);
+ m.f.onclick=()=>direction(m,1);m.r.onclick=()=>direction(m,-1);m.stop.onclick=()=>direction(m,0)
+}
+function paintMotor(m){
+ m.a.classList.toggle('live',!!m.dir);m.f.classList.toggle('active',m.dir===1);m.r.classList.toggle('active',m.dir===-1);
+ m.a.querySelector('.direction').textContent=m.dir?(m.dir>0?'正转':'反转')+(continuous?' · 连续':' · 点动'):'待机'
+}
+function moving(){return motors.some(m=>m.dir)}
+function clearMotion(){if(session)session.wasDriving=false;for(const m of motors){m.dir=m.until=0;paintMotor(m)}dirty=false}
+function finishProbe(m,text,cls=''){
+ m.probe=null;m.result.textContent=text;m.result.className='probe '+cls;m.result.hidden=false;log('M'+(m.i+1)+' '+text)
+}
+function direction(m,d){
+ if(!online()||stopBusy||d&&!armed||idBusy)return;
+ if(d&&now()-lastState>480){fail('状态更新滞后，请稍后重试。');return}
+ if(d)notice('运行中请观察板端 PWM 和编码器计数。按 Esc 停止四路电机。');
+ if(d&&!+m.range.value){toast('请先设定非零占空比。',true);return}
+ if(d&&m.dir===-d){direction(m,0);toast('已停止该路，请等轮子停稳再点击换向。');return}
+ if(!armed)return;
+ m.result.hidden=true;m.probe=null;
+ if(d&&!continuous&&m.countValue!==null){
+  m.probe={start:m.countValue,until:now()+720,ack:false,ran:false};
+  m.result.textContent='正在核对回包和计数…';m.result.className='probe';m.result.hidden=false
+ }
+ m.dir=d;m.until=d&&!continuous?now()+500:0;paintMotor(m);
+ dirty=true;if(!moving())void halt('已停止直流电机');else tick(session);
+}
+async function halt(reason,lock=false){
+ const s=session;clearMotion();
+ if(reason!=='点动结束')for(const m of motors)if(m.probe)finishProbe(m,'本次点动已中止');
+ if(lock)setLock(reason);
+ if(!online()||stopBusy)return;
+ stopBusy=true;
+ try{await request(s,17);if(session===s&&!s.closing){log(reason);if(!lock)notice(reason+'。舵机和备用电源保持原状态。')}}
+ catch(e){if(session===s&&!s.closing){setLock('停机未确认');fail('停机未确认，请立即检查，必要时切断 12 V。')}}
+ finally{if(s===session)stopBusy=false}
+}
+$('stop').onclick=()=>halt('四路已停机');
+function suspend(){if(online()&&armed){if(moving()||motorBusy)void halt('页面失焦，停止并锁定控制',true);else setLock('页面失焦，已锁定控制。')}}
+window.addEventListener('blur',suspend);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()});
+window.addEventListener('pagehide',()=>{suspend();if(session)void disconnect(session)});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.repeat&&online()){e.preventDefault();void halt('四路已停机')}});
+function mode(v){if(moving()||motorBusy)void halt('切换模式，已停止四路');continuous=v;
+ for(const key of ['run','pulse']){const chosen=(key==='run')===v;$(key).classList.toggle('chosen',chosen);$(key).setAttribute('aria-pressed',String(chosen))}
+}
+$('pulse').onclick=()=>mode(false);$('run').onclick=()=>mode(true);
+
+function showState(p){
+ if(p.length!==42)throw Error('状态帧长度异常');
+ const d=new DataView(p.buffer,p.byteOffset,p.byteLength);lastState=now();
+ label('drive',p[0]&2?'指令超时':p[0]&1?'已使能':'待机');
+ if(!pendingAux){aux=p[1]&3;updateAux()}
+ for(const m of motors){
+  const i=m.i,rate=d.getInt32(18+4*i,true),pwm=d.getInt16(34+2*i,true);
+  m.countValue=d.getInt32(2+4*i,true);
+  if(m.probe){
+   const test=m.probe;test.ran||=pwm!==0;
+   if(now()>=test.until){
+    const delta=(m.countValue-test.start)|0;
+    if(!test.ack)finishProbe(m,'未确认控制板应答，请查通信记录。','bad');
+    else if(delta)finishProbe(m,'已应答 · 计数变化 '+(delta>0?'+':'')+delta,'good');
+    else finishProbe(m,test.ran?'板端 PWM 非零，计数无变化。检查供电、转动情况及 A/B 相。':'已应答，未采到非零 PWM 或计数变化。','bad')
+   }
+  }
+  m.rate.textContent=rate;m.count.textContent=m.countValue;m.pwm.textContent=pwm/10+'%';
+  const h=m.history;h.push(rate);if(h.length>50)h.shift();
+  const max=Math.max(20,...h.map(Math.abs));m.path.setAttribute('d',h.map((x,j)=>(j?'L':'M')+((50-h.length+j)*240/49).toFixed(1)+' '+(20-17*x/max).toFixed(2)).join(' '))
+ }
+ if(p[0]&2&&moving()&&online()&&!motorBusy)void halt('固件已触发失联停车，请检查串口后重新启用。',true);
+}
+function tick(s){
+ if(s!==session||!online())return;
+ const t=now();
+ if(t-lastState>850){void disconnect(s,'状态回包中断，已停止发送。请确认电机已停，重新连接。');return}
+ if(moving()&&(document.hidden||!armed||(lastMotor&&t-lastMotor>320&&s.wasDriving))){void halt('控制刷新中断，已锁定。',true);return}
+ for(const m of motors)if(m.until&&m.until<=t){m.dir=m.until=0;paintMotor(m);dirty=true}
+ if(dirty&&!moving()){void halt('点动结束');return}
+ if(moving()&&!motorBusy&&!stopBusy&&(dirty||t-lastMotor>=90)){
+  const changed=dirty;
+  motorBusy=true;dirty=false;lastMotor=t;s.wasDriving=true;
+  const tests=motors.filter(m=>m.dir&&m.probe).map(m=>m.probe);
+  request(s,16,motors.flatMap(m=>le(m.dir*Number(m.range.value)*10)),210,!changed)
+   .then(()=>{for(const test of tests)test.ack=true})
+   .catch(e=>{if(session===s&&!s.closing){void halt(e.message+'，已锁定控制。',true);toast(e.message,true)}})
+   .finally(()=>{if(session===s)motorBusy=false})
+ }
+ if(!pollBusy&&t-lastPoll>=180){
+  lastPoll=t;pollBusy=true;
+  request(s,18,[],290,true).then(v=>{if(s===session&&!s.closing)showState(v)})
+   .catch(e=>{if(s===session&&!s.closing){log(e.message);if(moving())void halt(e.message+'，已锁定。',true)}})
+   .finally(()=>{if(s===session)pollBusy=false})
+ }
+}
+$('zero').onclick=async()=>{if(!online()||!armed)return;if(moving()||motors.some(m=>m.probe)){toast('请等电机停稳且点动检测完成后再清零。',true);return}try{await request(session,19);toast('四路累计计数已清零')}catch(e){fail(e.message)}};
+function updateAux(){
+ for(let i=0;i<2;i++){let on=aux!==null&&!!(aux&(1<<i));label('aux'+i,'J'+(10+i)+'　'+(aux===null?'—':on?'已开':'已关'));$('aux'+i).classList.toggle('active',on)}
+}
+async function power(mask){
+ if(!online()||!armed||pendingAux||aux===null)return;
+ pendingAux=true;controls();const s=session;
+ try{await request(s,32,[mask]);if(s===session){aux=mask;updateAux();toast('备用输出已更新')}}
+ catch(e){fail(e.message)}
+ finally{if(s===session){pendingAux=false;controls()}}
+}
+$('aux0').onclick=()=>power(aux^1);$('aux1').onclick=()=>power(aux^2);$('auxOff').onclick=()=>power(0);
+const types=[
+ {name:'亚博',model:'YB-SD15M',j:'J6 / J7',cmd:48,min:96,max:4000,angle:300,lo:1,hi:250},
+ {name:'众灵',model:'ZP10S',j:'J8 / J9',cmd:49,min:500,max:2500,angle:270,lo:0,hi:254}
+];
+function raw(t,angle){return Math.round(t.min+angle*(t.max-t.min)/t.angle)}
+function degrees(t,value){return (value-t.min)*t.angle/(t.max-t.min)}
+function makeBus(t,b){
+ const bus=document.createElement('article');bus.className='bus '+(b?'zl':'yb');
+ bus.innerHTML=`<div class="between"><h3>${t.name} <span class="mono">${t.model}</span></h3><span class="mono">${t.j}</span></div>`;$('buses').append(bus);
+ for(let i=0;i<2;i++){
+  const row=document.createElement('div');row.className='servo';row.id='s'+b+i;
+  const title=t.name+' '+(i+1);
+  row.innerHTML=`<div class="between"><div class="flex"><b>${title}</b><label>ID <input aria-label="${title} 设备 ID" class="sid" type="number" min="${t.lo}" max="${t.hi}" value="${t.lo+i}"></label></div><button class="read">读取角度</button></div>
+  <div class="sbody"><div class="dial"><svg viewBox="0 0 110 65" fill="none"><path d="M7 54a48 48 0 0 1 96 0" stroke="#e3ebf1" stroke-width="7" stroke-linecap="round"/><path class="arc" d="M7 54a48 48 0 0 1 96 0" stroke="currentColor" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="0 101" opacity="0"/><circle class="dot" cx="55" cy="6" r="4" fill="white" stroke="currentColor" stroke-width="2"/></svg><b class="actual">—</b><small>角度回读</small></div>
+  <div><div class="between"><label>目标 <input aria-label="${title} 目标角度" type="number" class="degree" value="${t.angle/2}" min="0" max="${t.angle}" step="0.1"> °</label><small class="raw mono"></small></div>
+  <input aria-label="${title} 角度滑块" type="range" min="0" max="${t.angle}" step="0.1" value="${t.angle/2}"><div class="between angles"><span>0°</span><span>${t.angle/2}°</span><span>${t.angle}°</span></div></div></div>
+  <div class="feedback"><span class="smsg">等待读取</span><div class="cluster"><button class="mid">回中</button><button class="primary send">发送目标</button></div></div>`;
+  bus.append(row);const q=k=>row.querySelector(k);
+  const x={t,row,title,id:q('.sid'),read:q('.read'),send:q('.send'),mid:q('.mid'),range:q('[type=range]'),num:q('.degree'),arc:q('.arc'),dot:q('.dot'),actual:q('.actual'),msg:q('.smsg'),raw:q('.raw'),busy:false,rev:0};
+  servos.push(x);
+  x.id.oninput=()=>resetServo(x);
+  x.range.oninput=()=>target(x,+x.range.value);
+  x.num.oninput=()=>{if(x.num.validity.valid&&x.num.value!=='')target(x,x.num.valueAsNumber,false);else x.raw.textContent='超出范围'};
+  x.read.onclick=()=>servo(x,false);x.send.onclick=()=>servo(x,true);
+  x.mid.onclick=()=>{target(x,t.angle/2);void servo(x,true)};
+  x.range.onchange=()=>{if($('release').checked&&armed&&online())void servo(x,true)};
+  target(x,t.angle/2)
+ }
+}
+function target(x,v,write=true){
+ if(write)x.num.value=v;x.range.value=v;x.raw.textContent='P '+raw(x.t,v);
+ x.dot.setAttribute('transform','rotate('+(v/x.t.angle*180-90)+' 55 54)')
+}
+function status(x,msg,bad=false){x.msg.textContent=msg;x.msg.className='smsg'+(bad?' bad':'')}
+function resetServo(x){
+ x.rev++;clearTimeout(x.follow);x.arc.setAttribute('opacity','0');x.actual.textContent='—';status(x,'等待读取')
+}
+function validateId(input,t){
+ const n=input.valueAsNumber;if(!Number.isInteger(n)||n<t.lo||n>t.hi)throw Error(t.name+' ID 应为 '+t.lo+'–'+t.hi);return n
+}
+async function readPosition(s,t,id){
+ const result=await request(s,t.cmd,[1,id],400);
+ if(result.length!==3)throw Error('角度应答长度异常');
+ const p=result[0]+result[1]*256;
+ return {p,angle:degrees(t,p),code:result[2]}
+}
+async function servo(x,move){
+ const s=session,t=x.t;
+ if(!online()||x.busy||move&&!armed||idBusy)return;
+ x.busy=true;controls();let rev=++x.rev;clearTimeout(x.follow);
+ try{
+  const id=validateId(x.id,t);
+  if(servos.some(y=>y!==x&&y.t===t&&y.id.valueAsNumber===id))throw Error('同品牌的两路目标 ID 重复，请检查');
+  if(move){
+   const a=x.num.valueAsNumber,ms=+$('duration').value;
+   if(!Number.isFinite(a)||a<0||a>t.angle||!x.num.validity.valid)throw Error('目标角度应在 0–'+t.angle+'°');
+   const p=raw(t,a);
+   await request(s,t.cmd,[0,id,...le(p),...le(ms)]);
+   if(s!==session||x.rev!==rev||s.closing)return;
+   status(x,'已发送 '+a+'°，等待回读');
+   x.follow=setTimeout(()=>{if(session===s&&rev===x.rev&&online())void servo(x,false)},ms+160)
+  }else{
+   status(x,'正在读取…');const v=await readPosition(s,t,id);
+   if(s!==session||x.rev!==rev||s.closing)return;
+   x.actual.textContent=v.angle.toFixed(1)+'°';x.arc.setAttribute('opacity','1');
+   x.arc.setAttribute('stroke-dasharray',Math.max(0,Math.min(100,v.angle/t.angle*100))+' 101');
+   status(x,'P '+v.p+' · '+new Date().toLocaleTimeString('zh-CN',{hour12:false})+(v.code?' · 状态 '+hex([v.code]):v.p<t.min||v.p>t.max?' · 超出标称范围':''),!!v.code||v.p<t.min||v.p>t.max)
+  }
+ }catch(e){if(session===s&&!s.closing){x.actual.textContent='—';x.arc.setAttribute('opacity','0');status(x,e.message,true);log(x.title+' '+e.message)}}
+ finally{if(session===s){x.busy=false;controls()}}
+}
+$('readAll').onclick=async()=>{
+ const s=session;if(!online()||readingAll||idBusy)return;
+ readingAll=true;controls();
+ try{for(const x of servos){if(session!==s||!online())break;await servo(x,false);await sleep(35)}}
+ finally{if(session===s){readingAll=false;controls()}}
+};
+$('brand').onchange=()=>{const t=types[+$('brand').value];$('oldID').value=t.lo;$('newID').value=t.lo+1;$('alone').checked=false};
+$('assign').onclick=async()=>{
+ const s=session;if(!armed||!online()||idBusy)return;
+ const say=msg=>label('idResult',msg);
+ if(!$('alone').checked||moving()||readingAll||servos.some(x=>x.busy)){say('请确认该品牌只接了一只，电机已停止且没有其他读写。');return}
+ const t=types[+$('brand').value];idBusy=true;controls();
+ try{
+  const a=validateId($('oldID'),t),b=validateId($('newID'),t);
+  if(a===b)throw Error('原 ID 和新 ID 不能相同');
+  if(!confirm('确认仅接了一只'+t.name+'舵机，并将它的设备 ID 从 '+a+' 改为 '+b+'？'))return;
+  say('正在核对原 ID…');await readPosition(s,t,a);
+  if(!armed||!online()||s!==session||moving())throw Error('控制已锁定或正在运行，取消写入');
+  await request(s,t.cmd,[2,a,b]);say('已发送修改，正在核对新 ID…');
+  await sleep(350);const v=await readPosition(s,t,b);
+  say(t.name+' ID '+b+' 回读成功，位置 '+v.p+'。请在上方设置对应 ID。')
+ }catch(e){say('未验证成功，先核对原 ID 与新 ID。'+e.message)}
+ finally{$('alone').checked=false;idBusy=false;controls()}
+};
+for(let i=0;i<4;i++)makeMotor(i);types.forEach(makeBus);controls();stats();
+if(!navigator.serial)notice('未检测到 Web Serial。请用桌面版 Chrome 直接打开本地 HTML 文件。','bad');
+</script></body></html>
